@@ -1,0 +1,56 @@
+import arcpy
+import os
+
+# Folders
+shp_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\shapefile\fishnet"
+csv_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\csv\lst\grid_date_merged"
+output_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\shapefile\lst_gridded"
+
+arcpy.env.overwriteOutput = True
+
+# Loop through all shapefiles
+for file in os.listdir(shp_folder):
+
+    if file.endswith(".shp"):
+
+        # Full shapefile path
+        shp_path = os.path.join(shp_folder, file)
+
+        # Base name without extension
+        name = os.path.splitext(file)[0]
+
+        # Matching CSV path
+        csv_path = os.path.join(csv_folder, f"{name}.csv")
+
+        # Check if matching CSV exists
+        if os.path.exists(csv_path):
+
+            print(f"Processing: {name}")
+
+            # Create temporary table view
+            table_view = f"{name}_table"
+            arcpy.management.MakeTableView(csv_path, table_view)
+
+            # Create feature layer
+            layer_name = f"{name}_lyr"
+            arcpy.management.MakeFeatureLayer(shp_path, layer_name)
+
+            # Join using "Id"
+            arcpy.management.AddJoin(
+                in_layer_or_view=layer_name,
+                in_field="Id",
+                join_table=table_view,
+                join_field="Id"
+            )
+
+            # Export joined shapefile
+            output_shp = os.path.join(output_folder, f"{name}_joined.shp")
+
+            arcpy.management.CopyFeatures(layer_name, output_shp)
+
+            print(f"Saved: {output_shp}")
+
+        else:
+            print(f"No matching CSV found for: {name}")
+
+print("Done.")

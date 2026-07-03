@@ -1,0 +1,61 @@
+import arcpy
+from arcpy.sa import *
+import os
+
+# ==========================================
+# INPUT FOLDERS
+# ==========================================
+shapefile_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\shapefile\fishnet"
+raster_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\raster\lst"
+
+# OUTPUT TABLE FOLDER
+output_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\dbf\fishnet"
+
+# ==========================================
+# ENVIRONMENT
+# ==========================================
+arcpy.env.overwriteOutput = True
+arcpy.CheckOutExtension("Spatial")
+
+# ==========================================
+# LIST SHAPEFILES
+# ==========================================
+arcpy.env.workspace = shapefile_folder
+shapefiles = arcpy.ListFeatureClasses("*.shp")
+
+# ==========================================
+# LIST RASTERS
+# ==========================================
+arcpy.env.workspace = raster_folder
+rasters = arcpy.ListRasters()
+
+# ==========================================
+# PROCESS
+# ==========================================
+for shp in shapefiles:
+
+    shp_name = os.path.splitext(shp)[0]
+    shp_path = os.path.join(shapefile_folder, shp)
+
+    for ras in rasters:
+
+        ras_name = os.path.splitext(ras)[0]
+        raster_path = os.path.join(raster_folder, ras)
+
+        out_table = os.path.join(
+            output_folder,
+            f"{shp_name}_{ras_name}.dbf"
+        )
+
+        print(f"Processing {shp_name} + {ras_name}")
+
+        ZonalStatisticsAsTable(
+            in_zone_data=shp_path,
+            zone_field="Id",
+            in_value_raster=raster_path,
+            out_table=out_table,
+            ignore_nodata="DATA",
+            statistics_type="MEAN"
+        )
+
+print("All zonal statistics completed.")

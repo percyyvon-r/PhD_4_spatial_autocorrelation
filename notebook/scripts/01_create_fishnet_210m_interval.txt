@@ -1,0 +1,59 @@
+import arcpy
+import os
+
+# ==========================================
+# INPUT RASTER --> this is the reference 
+# ==========================================
+base_raster = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD-4-SUHII-vegetation\data\raster\night_lst_aligned_to_day.tif"
+
+# OUTPUT FOLDER
+output_folder = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD-4-SUHII-vegetation\data\shapefile\square_pixels"
+
+arcpy.env.overwriteOutput = True
+
+# ==========================================
+# GET RASTER EXTENT
+# ==========================================
+desc = arcpy.Describe(base_raster)
+extent = desc.extent
+spatial_ref = desc.spatialReference
+
+xmin = extent.XMin
+ymin = extent.YMin
+xmax = extent.XMax
+ymax = extent.YMax
+
+# ==========================================
+# CREATE FISHNETS
+# 210 m → 1260 m every 210 m
+# ==========================================
+for cell_size in range(210, 1261, 210):
+
+    out_fc = os.path.join(
+        output_folder,
+        f"grid_{cell_size}m.shp"
+    )
+
+    arcpy.management.CreateFishnet(
+        out_feature_class=out_fc,
+        origin_coord=f"{xmin} {ymin}",
+        y_axis_coord=f"{xmin} {ymin + 10}",
+        cell_width=cell_size,
+        cell_height=cell_size,
+        number_rows="",
+        number_columns="",
+        corner_coord=f"{xmax} {ymax}",
+        labels="NO_LABELS",
+        template=base_raster,
+        geometry_type="POLYGON"
+    )
+
+    # Define projection
+    arcpy.management.DefineProjection(
+        out_fc,
+        spatial_ref
+    )
+
+    print(f"Created: grid_{cell_size}m.shp")
+
+print("All grids created successfully.")

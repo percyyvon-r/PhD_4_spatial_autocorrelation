@@ -1,0 +1,68 @@
+import arcpy
+
+arcpy.env.overwriteOutput = True
+
+# Full paths to shapefiles
+workspace = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\shapefile\fishnet"
+study_fc = r"C:\Users\percy\Documents\studies\visual_studio_code\PhD_4_spatial_autocorrelation\data\shapefile\study_area\study_area.shp"
+
+# Set workspace
+arcpy.env.workspace = workspace
+
+# List all shapefiles
+shapefiles = arcpy.ListFeatureClasses("*.shp")
+
+for shp in shapefiles:
+
+    print(f"Processing: {shp}")
+
+    # Check if field already exists
+    fields = [f.name for f in arcpy.ListFields(shp)]
+
+    if "aoi" not in fields:
+        arcpy.management.AddField(
+            in_table=shp,
+            field_name="aoi",
+            field_type="SHORT"
+        )
+
+    # Create temporary layer
+    layer_name = "temp_lyr"
+
+    arcpy.management.MakeFeatureLayer(shp, layer_name)
+
+    # Select intersecting polygons
+    arcpy.management.SelectLayerByLocation(
+        in_layer=layer_name,
+        overlap_type="INTERSECT",
+        select_features=study_fc
+    )
+
+    # Set aoi = 1 for selected features
+    arcpy.management.CalculateField(
+        in_table=layer_name,
+        field="aoi",
+        expression="1",
+        expression_type="PYTHON3"
+    )
+
+    # Optional: set non-selected features to 0
+    arcpy.management.SelectLayerByAttribute(
+        in_layer_or_view=layer_name,
+        selection_type="SWITCH_SELECTION"
+    )
+
+    arcpy.management.CalculateField(
+        in_table=layer_name,
+        field="aoi",
+        expression="0",
+        expression_type="PYTHON3"
+    )
+
+    # Clear selection
+    arcpy.management.SelectLayerByAttribute(
+        in_layer_or_view=layer_name,
+        selection_type="CLEAR_SELECTION"
+    )
+
+print("All shapefiles processed successfully.")
